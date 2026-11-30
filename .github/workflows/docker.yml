@@ -7,10 +7,11 @@ on:
 
 permissions:
   contents: read
+  packages: write
 
 jobs:
   docker:
-    name: Build and smoke-test
+    name: Build, smoke-test, and publish
     runs-on: blacksmith-4vcpu-ubuntu-2604
     timeout-minutes: 10
     steps:
@@ -30,6 +31,9 @@ jobs:
           context: .
           load: true
           tags: nekotail:ci
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
 
       - name: Smoke-test container
         shell: bash
@@ -45,3 +49,18 @@ jobs:
           curl --fail --silent --show-error --max-time 3 --output "$meow_file" \
             "$base_url/api/meow?voice=soft-meow"
           test "$(head -c 4 "$meow_file")" = OggS
+
+      - name: Publish tested image to GHCR
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USERNAME: ${{ github.actor }}
+          IMAGE_REPOSITORY: ${{ github.repository }}
+        run: |
+          image="ghcr.io/${IMAGE_REPOSITORY,,}"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USERNAME" --password-stdin
+          docker tag nekotail:ci "$image:latest"
+          docker tag nekotail:ci "$image:sha-$GITHUB_SHA"
+          docker push "$image:sha-$GITHUB_SHA"
+          docker push "$image:latest"
