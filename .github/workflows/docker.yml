@@ -38,7 +38,7 @@ jobs:
           trap 'docker logs "$container_id"; docker rm --force "$container_id" >/dev/null' EXIT
           base_url="http://$(docker port "$container_id" 4321/tcp)"
 
-          curl --fail --silent --show-error --retry 15 --retry-connrefused \
+          curl --fail --silent --show-error --retry 15 --retry-all-errors \
             --retry-delay 1 --max-time 3 --output /dev/null "$base_url/"
           curl --fail --silent --show-error --max-time 3 "$base_url/api/cat"
           meow_file="$RUNNER_TEMP/nekotail-meow.ogg"
