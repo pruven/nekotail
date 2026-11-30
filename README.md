@@ -43,6 +43,15 @@ docker run -d --name nekotail --restart unless-stopped \
 tailscale serve --bg 4321
 ```
 
+Running containers do not automatically pick up new `latest` images. To update, pull the image and recreate the container with the same settings:
+
+```sh
+docker pull ghcr.io/pruven/nekotail:latest &&
+  docker rm -f nekotail &&
+  docker run -d --name nekotail --restart unless-stopped \
+    -p 127.0.0.1:4321:4321 -e TRUST_TAILSCALE_PROXY=1 ghcr.io/pruven/nekotail:latest
+```
+
 Tailscale Serve provides access and device-based cat assignments. The app’s connection panel inside Docker displays the local-host fallback because its Tailscale status check runs inside the container.
 
 ## Host on your tailnet
