@@ -20,6 +20,27 @@ bun run build
 bun run start
 ```
 
+## Run with Docker
+
+```sh
+docker build -t nekotail .
+docker run --rm -p 127.0.0.1:4321:4321 nekotail
+```
+
+Open http://127.0.0.1:4321. The image includes the Astro app and its bundled media.
+
+The [Docker workflow](.github/workflows/docker.yml) builds and smoke-tests the image on pull requests and pushes to `main`. Enable the [Blacksmith GitHub App](https://docs.blacksmith.sh/introduction/quickstart) for this repository so GitHub Actions can start the Blacksmith runner.
+
+To host the container on your tailnet, start it with a restart policy and enable Tailscale Serve on the host. Keep the published application port bound to loopback when enabling `TRUST_TAILSCALE_PROXY`.
+
+```sh
+docker run -d --name nekotail --restart unless-stopped \
+  -p 127.0.0.1:4321:4321 -e TRUST_TAILSCALE_PROXY=1 nekotail
+tailscale serve --bg 4321
+```
+
+Tailscale Serve provides access and device-based cat assignments. The app’s connection panel inside Docker displays the local-host fallback because its Tailscale status check runs inside the container.
+
 ## Host on your tailnet
 
 ```sh
