@@ -23,19 +23,23 @@ bun run start
 ## Run with Docker
 
 ```sh
-docker build -t nekotail .
-docker run --rm -p 127.0.0.1:4321:4321 nekotail
+docker pull ghcr.io/pruven/nekotail:latest
+docker run --rm -p 127.0.0.1:4321:4321 ghcr.io/pruven/nekotail:latest
 ```
 
 Open http://127.0.0.1:4321. The image includes the Astro app and its bundled media.
 
-The [Docker workflow](.github/workflows/docker.yml) builds and smoke-tests the image on pull requests and pushes to `main`. Enable the [Blacksmith GitHub App](https://docs.blacksmith.sh/introduction/quickstart) for this repository so GitHub Actions can start the Blacksmith runner.
+The [Docker workflow](.github/workflows/docker.yml) builds and smoke-tests the image on pushes to `main` and manual runs. Successful runs on `main` publish the tested image to GHCR as `latest` and `sha-<full-commit-sha>`. Enable the [Blacksmith GitHub App](https://docs.blacksmith.sh/introduction/quickstart) for this repository so GitHub Actions can start the Blacksmith runner. Publishing uses the automatic `GITHUB_TOKEN`; no extra secret is required.
+
+After the first publication, open the `nekotail` package under the repository owner's Packages tab and set **Package settings → Change visibility → Public** to allow pulls without signing in. GHCR packages start private even when the repository is public. See [GitHub's package visibility documentation](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility).
+
+To build locally instead, run `docker build -t nekotail .` and use `nekotail` as the image name.
 
 To host the container on your tailnet, start it with a restart policy and enable Tailscale Serve on the host. Keep the published application port bound to loopback when enabling `TRUST_TAILSCALE_PROXY`.
 
 ```sh
 docker run -d --name nekotail --restart unless-stopped \
-  -p 127.0.0.1:4321:4321 -e TRUST_TAILSCALE_PROXY=1 nekotail
+  -p 127.0.0.1:4321:4321 -e TRUST_TAILSCALE_PROXY=1 ghcr.io/pruven/nekotail:latest
 tailscale serve --bg 4321
 ```
 
